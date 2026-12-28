@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AZTEC TOOL OUTLET: herramientas seleccionadas para cada proyecto.">
+
+  <title>AZTEC TOOL OUTLET</title>
+
+  <link rel="stylesheet" href="css/estilos.css">
+
+  <!-- Librería para exportar Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ENCABEZADO -->
+  <header class="header">
+
+    <a href="#inicio" class="logo">
+      <img src="assets/img/logo-aztectool.PNG" alt="Logo AZTEC TOOL OUTLET">
+    </a>
+
+    <nav class="nav">
+      <a href="#inicio">Inicio</a>
+      <a href="#nosotros">Nosotros</a>
+      <a href="#seccionCatalogo">Catálogo</a>
+    </nav>
+
+    <div class="header-actions">
+
+      <button class="admin-access" id="abrirAdmin">
+        ADMINISTRACIÓN
+      </button>
+
+      <button class="cart-button" id="abrirCarrito">
+        🛒 MI CARRITO
+        <span id="contadorCarrito">0</span>
+      </button>
+
+    </div>
+
+  </header>
+
+  <main>
+
+    <!-- PORTADA PRINCIPAL -->
+    <section class="hero" id="inicio">
+
+      <div class="hero-overlay"></div>
+
+      <div class="hero-content">
+
+        <span class="hero-tag">
+          BIENVENIDO A AZTEC TOOL OUTLET
+        </span>
+
+        <h1>
+          POTENCIA PARA<br>
+          TUS <span>PROYECTOS.</span>
+        </h1>
+
+        <p>
+          Herramientas que construyen resultados.
+          Calidad, variedad y soluciones para cada trabajo.
+        </p>
+
+        <a href="#seccionCatalogo" class="btn-primary">
+          EXPLORAR CATÁLOGO →
+        </a>
+
+        <div class="hero-benefits">
+          <span>✓ CALIDAD</span>
+          <span>⚡ PRECISIÓN</span>
+          <span>◆ CONFIANZA</span>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- NOSOTROS / BENEFICIOS -->
+    <section class="benefits section" id="nosotros">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          NUESTRA DIFERENCIA
+        </span>
+
+        <h2>¿POR QUÉ ELEGIRNOS?</h2>
+
+        <p>
+          Queremos ofrecerte herramientas y una experiencia
+          de compra práctica, accesible y confiable.
+        </p>
+
+      </div>
+
+      <div class="benefit-grid">
+
+        <article class="benefit-card">
+          <span class="benefit-icon">★</span>
+
+          <h3>CALIDAD SELECCIONADA</h3>
+
+          <p>
+            Productos seleccionados para ofrecer
+            funcionalidad y buen rendimiento.
+          </p>
+        </article>
+
+        <article class="benefit-card">
+          <span class="benefit-icon">⚙</span>
+
+          <h3>GRAN VARIEDAD</h3>
+
+          <p>
+            Encuentra herramientas y equipos para
+            diferentes tipos de proyectos.
+          </p>
+        </article>
+
+        <article class="benefit-card">
+          <span class="benefit-icon">✓</span>
+
+          <h3>BUENAS CONDICIONES</h3>
+
+          <p>
+            Herramientas revisadas y seleccionadas
+            según su estado y funcionamiento.
+          </p>
+        </article>
+
+        <article class="benefit-card">
+          <span class="benefit-icon">◆</span>
+
+          <h3>ATENCIÓN PERSONALIZADA</h3>
+
+          <p>
+            Te ayudamos a encontrar la herramienta
+            que necesitas.
+          </p>
+        </article>
+
+        <article class="benefit-card">
+          <span class="benefit-icon">🇺🇸</span>
+
+          <h3>HERRAMIENTA 100% AMERICANA</h3>
+
+          <p>
+            Herramientas de origen americano,
+            seleccionadas y en buenas condiciones,
+            para ofrecerte calidad y funcionalidad.
+          </p>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section class="catalog section" id="seccionCatalogo">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          EQUIPO Y HERRAMIENTAS
+        </span>
+
+        <h2>NUESTRO CATÁLOGO</h2>
+
+        <p>
+          Encuentra lo que necesitas para tu próximo proyecto.
+        </p>
+
+      </div>
+
+      <div class="catalog-controls">
+
+        <input
+          type="search"
+          id="buscador"
+          placeholder="Buscar herramienta, marca o código..."
+        >
+
+        <select id="filtroCategoria">
+
+          <option value="">Todas las categorías</option>
+
+          <option value="electricas">
+            Herramientas eléctricas
+          </option>
+
+          <option value="jardineria">
+            Jardinería
+          </option>
+
+          <option value="soldadura">
+            Soldadura
+          </option>
+
+          <option value="generadores">
+            Generadores
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="products-grid" id="catalogo"></div>
+
+      <p
+        class="empty-message"
+        id="sinResultados"
+        hidden
+      >
+        No encontramos productos con esa búsqueda.
+      </p>
+
+      <p
+        class="catalog-status"
+        id="estadoCatalogo"
+      >
+        Conectando con el inventario...
+      </p>
+
+    </section>
+
+    <!-- BANNER FINAL -->
+    <section class="final-banner">
+
+      <div>
+
+        <span class="eyebrow">
+          AZTEC TOOL OUTLET
+        </span>
+
+        <h2>
+          TU PROYECTO COMIENZA CON LA
+          HERRAMIENTA CORRECTA.
+        </h2>
+
+        <p>
+          Herramientas para trabajar.
+          Calidad para avanzar.
+        </p>
+
+      </div>
+
+      <a href="#seccionCatalogo" class="btn-primary">
+        VER INVENTARIO →
+      </a>
+
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="footer">
+
+    <a href="#inicio" class="footer-logo">
+
+      <img
+        src="assets/img/logo-aztectool.PNG"
+        alt="AZTEC TOOL OUTLET"
+      >
+
+    </a>
+
+    <p>
+      Herramientas para trabajar.
+      Calidad para avanzar.
+    </p>
+
+    <small>
+      © 2026 AZTEC TOOL OUTLET.
+      Todos los derechos reservados.
+    </small>
+
+  </footer>
+
+  <!-- MODAL DEL CARRITO -->
+  <div class="modal" id="modalCarrito">
+
+    <div class="modal-content">
+
+      <button
+        class="close-modal"
+        id="cerrarCarrito"
+        type="button"
+      >
+        ×
+      </button>
+
+      <span class="eyebrow">
+        TU SELECCIÓN
+      </span>
+
+      <h2>MI CARRITO</h2>
+
+      <div id="listaCarrito" class="cart-list">
+        <p>Tu carrito está vacío.</p>
+      </div>
+
+      <div class="cart-total">
+
+        <span>Total:</span>
+
+        <strong id="totalCarrito">
+          $0.00
+        </strong>
+
+      </div>
+
+      <p class="cart-note">
+        Esta versión permite explorar productos y armar
+        una selección. La confirmación de compra se
+        integrará posteriormente.
+      </p>
+
+      <button
+        class="btn-primary full-button"
+        id="vaciarCarrito"
+        type="button"
+      >
+        VACIAR CARRITO
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL DE ADMINISTRACIÓN -->
+  <div class="modal" id="modalAdmin">
+
+    <div class="modal-content admin-modal">
+
+      <button
+        class="close-modal"
+        id="cerrarAdmin"
+        type="button"
+      >
+        ×
+      </button>
+
+      <span class="eyebrow">
+        ACCESO RESTRINGIDO
+      </span>
+
+      <h2>ADMINISTRACIÓN</h2>
+
+      <!-- INICIO DE SESIÓN -->
+      <form id="formLogin">
+
+        <label for="adminCorreo">
+          Correo electrónico
+        </label>
+
+        <input
+          type="email"
+          id="adminCorreo"
+          required
+          autocomplete="username"
+        >
+
+        <label for="adminPassword">
+          Contraseña
+        </label>
+
+        <input
+          type="password"
+          id="adminPassword"
+          required
+          autocomplete="current-password"
+        >
+
+        <button
+          class="btn-primary full-button"
+          type="submit"
+        >
+          INICIAR SESIÓN
+        </button>
+
+      </form>
+
+      <p
+        id="mensajeAdmin"
+        class="admin-message"
+        aria-live="polite"
+      ></p>
+
+      <!-- PANEL ADMINISTRATIVO -->
+      <section id="panelAdmin" hidden>
+
+        <div class="admin-top">
+
+          <p>
+            Sesión iniciada:
+            <strong id="adminIdentidad"></strong>
+          </p>
+
+          <button
+            type="button"
+            id="cerrarSesion"
+            class="admin-secondary"
+          >
+            CERRAR SESIÓN
+          </button>
+
+        </div>
+
+        <hr>
+
+        <!-- FORMULARIO DE PRODUCTOS -->
+        <h3 id="tituloFormularioProducto">
+          REGISTRAR HERRAMIENTA
+        </h3>
+
+        <form id="formProducto">
+
+          <input
+            type="hidden"
+            id="productoId"
+          >
+
+          <label for="productoCodigo">
+            Código
+          </label>
+
+          <input
+            id="productoCodigo"
+            required
+            placeholder="Ej. ATO-007"
+          >
+
+          <label for="productoNombre">
+            Nombre del producto
+          </label>
+
+          <input
+            id="productoNombre"
+            required
+          >
+
+          <label for="productoMarca">
+            Marca
+          </label>
+
+          <input
+            id="productoMarca"
+            placeholder="Ej. Predator"
+          >
+
+          <label for="productoModelo">
+            Modelo
+          </label>
+
+          <input id="productoModelo">
+
+          <label for="productoCategoria">
+            Categoría
+          </label>
+
+          <select id="productoCategoria" required>
+
+            <option value="electricas">
+              Herramientas eléctricas
+            </option>
+
+            <option value="jardineria">
+              Jardinería
+            </option>
+
+            <option value="soldadura">
+              Soldadura
+            </option>
+
+            <option value="generadores">
+              Generadores
+            </option>
+
+          </select>
+
+          <label for="productoDescripcion">
+            Descripción
+          </label>
+
+          <textarea
+            id="productoDescripcion"
+            rows="3"
+          ></textarea>
+
+          <label for="productoEspecificaciones">
+            Especificaciones
+          </label>
+
+          <textarea
+            id="productoEspecificaciones"
+            rows="3"
+            placeholder="Potencia, capacidad, voltaje, etc."
+          ></textarea>
+
+          <label for="productoPrecio">
+            Precio (MXN)
+          </label>
+
+          <input
+            type="number"
+            id="productoPrecio"
+            min="0"
+            step="0.01"
+            required
+          >
+
+          <label for="productoCondicion">
+            Condición
+          </label>
+
+          <select id="productoCondicion">
+
+            <option value="Nuevo">Nuevo</option>
+            <option value="Usado">Usado</option>
+            <option value="Reacondicionado">
+              Reacondicionado
+            </option>
+
+          </select>
+
+          <label for="productoModalidad">
+            Modalidad
+          </label>
+
+          <select id="productoModalidad">
+
+            <option value="inventario">
+              Disponible en inventario
+            </option>
+
+            <option value="pedido">
+              Sobre pedido
+            </option>
+
+          </select>
+
+          <label for="productoStock">
+            Existencias
+          </label>
+
+          <input
+            type="number"
+            id="productoStock"
+            min="0"
+            step="1"
+            value="0"
+          >
+
+          <label class="admin-check">
+
+            <input
+              type="checkbox"
+              id="productoPublicado"
+              checked
+            >
+
+            Publicar en el catálogo
+
+          </label>
+
+          <div class="admin-form-actions">
+
+            <button
+              type="submit"
+              class="btn-primary"
+              id="guardarProducto"
+            >
+              GUARDAR PRODUCTO
+            </button>
+
+            <button
+              type="button"
+              class="admin-secondary"
+              id="cancelarEdicion"
+              hidden
+            >
+              CANCELAR EDICIÓN
+            </button>
+
+          </div>
+
+        </form>
+
+        <p
+          id="mensajeProducto"
+          class="admin-message"
+          aria-live="polite"
+        ></p>
+
+        <hr>
+
+        <!-- INVENTARIO ADMINISTRATIVO -->
+        <div class="admin-inventory-heading">
+
+          <h3>INVENTARIO REGISTRADO</h3>
+
+          <button
+            type="button"
+            id="exportarExcel"
+            class="admin-secondary"
+          >
+            DESCARGAR EXCEL
+          </button>
+
+        </div>
+
+        <button
+          type="button"
+          id="importarEjemplos"
+          class="admin-secondary"
+        >
+          IMPORTAR LOS 6 PRODUCTOS DE EJEMPLO
+        </button>
+
+        <div
+          id="listaAdminProductos"
+          class="admin-product-list"
+        ></div>
+
+      </section>
+
+    </div>
+
+  </div>
+
+  <!-- JAVASCRIPT PRINCIPAL -->
+  <script type="module" src="js/app.js"></script>
+  <script src="js/productos.js" defer></script>
+<script type="module" src="js/app.js"></script>
+<script src="js/contacto.js" defer></script>
+
+</body>
+</html>
