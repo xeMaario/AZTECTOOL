@@ -1,4 +1,3 @@
-
 import { db, auth } from "./firebase.js";
 import { productosIniciales } from "./productos.js";
 
@@ -11,7 +10,8 @@ import {
   onSnapshot,
   getDocs,
   getDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 import {
@@ -43,10 +43,6 @@ const DATOS_BANCARIOS = {
   cuenta: "PENDIENTE DE CONFIGURAR"
 };
 
-// Configura aquí el teléfono oficial de atención al cliente.
-// Escribe código de país + número, solamente dígitos.
-// Ejemplo de formato: 52 + número de 10 dígitos.
-// Déjalo vacío hasta tener el número oficial del negocio.
 const CONTACTO_TELEFONO = "";
 
 // ==========================================
@@ -206,7 +202,6 @@ function crearSeccionContacto() {
           tieneNumero
             ? `
               <p class="contacto-telefono">
-                <span>+1 956-310-7157</span>
                 <strong>+${escaparHTML(numero)}</strong>
               </p>
 
@@ -229,7 +224,7 @@ function crearSeccionContacto() {
             : `
               <p class="contacto-pendiente">
                 <span>☎</span>
-                +1 956-310-7157
+                Datos de contacto pendientes de configurar
               </p>
 
               <p class="contacto-aviso">
@@ -250,7 +245,6 @@ function crearSeccionContacto() {
     </div>
   `;
 
-  // Estilos propios de la sección de contacto.
   if (!document.getElementById("estilosContactoAztec")) {
     const estilos = document.createElement("style");
 
@@ -762,7 +756,6 @@ onSnapshot(productosRef, snapshot => {
     ...documento.data()
   }));
 
-  // Actualizar también los productos que siguen en el carrito.
   carrito = carrito.map(item => {
     const actualizado = productos.find(p => p.id === item.id);
     return actualizado || item;
@@ -1193,7 +1186,7 @@ importarEjemplos?.addEventListener("click", async () => {
 // EXPORTAR INVENTARIO A EXCEL
 // ==========================================
 
-exportarExcel?.addEventListener("click", () => {
+exportarExcel?.addEventListener("click", async () => {
   if (!usuarioActual) {
     mostrarNotificacion("Debes iniciar sesión como administrador.");
     return;
@@ -1204,32 +1197,51 @@ exportarExcel?.addEventListener("click", () => {
     return;
   }
 
-  const datosExcel = productos.map(producto => ({
-    Código: producto.codigo || "",
-    Nombre: producto.nombre || "",
-    Marca: producto.marca || "",
-    Modelo: producto.modelo || "",
-    Categoría: producto.categoria || "",
-    Descripción: producto.descripcion || "",
-    Especificaciones: producto.especificaciones || "",
-    Precio: Number(producto.precio) || 0,
-    Condición: producto.condicion || "",
-    Modalidad: producto.modalidad || "",
-    Existencias: Number(producto.stock) || 0,
-    Publicado: producto.publicado ? "Sí" : "No"
-  }));
+  try {
+    mostrarNotificacion("Consultando inventario actualizado...");
 
-  const hoja = XLSX.utils.json_to_sheet(datosExcel);
-  const libro = XLSX.utils.book_new();
+    const snapshot = await getDocs(productosRef);
 
-  XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
+    const productosFirebase = snapshot.docs.map(documento => ({
+      id: documento.id,
+      ...documento.data()
+    }));
 
-  XLSX.writeFile(
-    libro,
-    "Inventario_Aztec_Tool_Outlet.xlsx"
-  );
+    const datosExcel = productosFirebase.map(producto => ({
+      Código: producto.codigo || "",
+      Nombre: producto.nombre || "",
+      Marca: producto.marca || "",
+      Modelo: producto.modelo || "",
+      Categoría: producto.categoria || "",
+      Descripción: producto.descripcion || "",
+      Especificaciones: producto.especificaciones || "",
+      Precio: Number(producto.precio) || 0,
+      Condición: producto.condicion || "",
+      Modalidad: producto.modalidad || "",
+      Existencias: Number(producto.stock) || 0,
+      Publicado: producto.publicado ? "Sí" : "No"
+    }));
 
-  mostrarNotificacion("Inventario exportado a Excel.");
+    const hoja = XLSX.utils.json_to_sheet(datosExcel);
+    const libro = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(libro, hoja, "Inventario");
+
+    XLSX.writeFile(
+      libro,
+      "Inventario_Aztec_Tool_Outlet.xlsx"
+    );
+
+    mostrarNotificacion(
+      `Excel generado: ${productosFirebase.length} productos.`
+    );
+
+  } catch (error) {
+    console.error("Error exportando inventario:", error);
+    mostrarNotificacion(
+      "No se pudo exportar el inventario. Revisa tu conexión."
+    );
+  }
 });
 
 // ==========================================
@@ -1367,7 +1379,7 @@ modalCheckout.addEventListener("click", evento => {
 // COMPROBANTE DE PEDIDO
 // ==========================================
 
-function imprimirComprobante(pedido) {
+function imprimirComprobante(pedido, ventana) {
   const productosHTML = pedido.productos.map(item => `
     <tr>
       <td>${escaparHTML(item.nombre)}</td>
@@ -1378,15 +1390,6 @@ function imprimirComprobante(pedido) {
   `).join("");
 
   const fecha = new Date().toLocaleString("es-MX");
-
-  const ventana = window.open("", "_blank");
-
-  if (!ventana) {
-    mostrarNotificacion(
-      "El pedido sí se guardó, pero el navegador bloqueó el comprobante. Permite ventanas emergentes para imprimirlo."
-    );
-    return;
-  }
 
   ventana.document.open();
 
@@ -1596,9 +1599,6 @@ formCheckout.addEventListener("submit", async evento => {
 
   const folio = "ATO-" + Date.now().toString(36).toUpperCase();
 
-  // IMPORTANTE:
-  // Conservamos exactamente las propiedades que esperan
-  // las reglas actuales de Firestore.
   const pedido = {
     folio,
 
@@ -1618,15 +1618,40 @@ formCheckout.addEventListener("submit", async evento => {
     creado: serverTimestamp()
   };
 
+  // Abrir comprobante antes de esperar la respuesta de Firebase.
+  const ventanaComprobante = window.open("", "_blank");
+
+  if (ventanaComprobante) {
+    ventanaComprobante.document.open();
+    ventanaComprobante.document.write(`
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <title>Preparando comprobante</title>
+      </head>
+      <body>
+        <h2>AZTEC TOOL OUTLET</h2>
+        <p>Registrando tu pedido. Espera un momento...</p>
+      </body>
+      </html>
+    `);
+    ventanaComprobante.document.close();
+  }
+
   try {
     confirmarPedido.disabled = true;
     confirmarPedido.textContent = "GUARDANDO PEDIDO...";
 
     await addDoc(pedidosRef, pedido);
 
-    // El pedido ya está guardado. Si el navegador bloquea
-    // la ventana del comprobante, el pedido no se pierde.
-    imprimirComprobante(pedido);
+    if (ventanaComprobante && !ventanaComprobante.closed) {
+      imprimirComprobante(pedido, ventanaComprobante);
+    } else {
+      mostrarNotificacion(
+        "Pedido guardado. El navegador bloqueó el comprobante; permite ventanas emergentes para imprimirlo."
+      );
+    }
 
     carrito = [];
     actualizarCarrito();
@@ -1642,6 +1667,10 @@ formCheckout.addEventListener("submit", async evento => {
     );
 
   } catch (error) {
+    if (ventanaComprobante && !ventanaComprobante.closed) {
+      ventanaComprobante.close();
+    }
+
     console.error("Error guardando pedido:", error);
 
     mostrarNotificacion(
@@ -1742,7 +1771,7 @@ function mostrarPedidosAdmin(pedidos) {
 }
 
 // ==========================================
-// CONFIRMAR PAGO Y ENTREGA
+// CONFIRMAR PAGO Y DESCONTAR INVENTARIO
 // ==========================================
 
 listaAdminPedidos?.addEventListener("click", async evento => {
@@ -1752,24 +1781,128 @@ listaAdminPedidos?.addEventListener("click", async evento => {
   if (!usuarioActual) return;
 
   try {
+    // ======================================
+    // CONFIRMAR PAGO
+    // ======================================
+
     if (botonPago) {
       if (!confirm(
-        "Confirma que ya recibiste y verificaste el pago de este pedido."
+        "Confirma que ya recibiste y verificaste el pago. Se descontarán las existencias del inventario."
       )) return;
 
-      await updateDoc(
-        doc(db, "pedidos", botonPago.dataset.confirmarPago),
-        {
-          estadoPago: "Pagado",
-          actualizado: serverTimestamp()
-        }
-      );
+      const pedidoId = botonPago.dataset.confirmarPago;
+      const pedidoRef = doc(db, "pedidos", pedidoId);
 
-      mostrarNotificacion("Pago confirmado.");
+      const resultado = await runTransaction(db, async transaction => {
+        const pedidoSnapshot = await transaction.get(pedidoRef);
+
+        if (!pedidoSnapshot.exists()) {
+          throw new Error("PEDIDO_NO_ENCONTRADO");
+        }
+
+        const pedido = pedidoSnapshot.data();
+
+        // No volver a descontar un pedido ya pagado.
+        if (pedido.estadoPago === "Pagado") {
+          return { yaPagado: true };
+        }
+
+        if (
+          !Array.isArray(pedido.productos) ||
+          pedido.productos.length === 0
+        ) {
+          throw new Error("PEDIDO_SIN_PRODUCTOS");
+        }
+
+        // Agrupar las cantidades por ID de producto.
+        const cantidades = new Map();
+
+        for (const item of pedido.productos) {
+          const id = String(item.productoId || "");
+          const cantidad = Number(item.cantidad);
+
+          if (
+            !id ||
+            !Number.isInteger(cantidad) ||
+            cantidad <= 0
+          ) {
+            throw new Error("PRODUCTO_PEDIDO_INVALIDO");
+          }
+
+          cantidades.set(
+            id,
+            (cantidades.get(id) || 0) + cantidad
+          );
+        }
+
+        // Primero se leen todos los productos.
+        const productosLeidos = [];
+
+        for (const [id, cantidad] of cantidades.entries()) {
+          const productoRef = doc(db, "productos", id);
+          const productoSnapshot = await transaction.get(productoRef);
+
+          if (!productoSnapshot.exists()) {
+            throw new Error("PRODUCTO_NO_ENCONTRADO:" + id);
+          }
+
+          const producto = productoSnapshot.data();
+          const stockActual = Number(producto.stock);
+
+          if (
+            !Number.isInteger(stockActual) ||
+            stockActual < cantidad
+          ) {
+            throw new Error(
+              "STOCK_INSUFICIENTE:" +
+              (producto.nombre || id)
+            );
+          }
+
+          productosLeidos.push({
+            referencia: productoRef,
+            nuevoStock: stockActual - cantidad
+          });
+        }
+
+        // Después se actualizan las existencias.
+        for (const producto of productosLeidos) {
+          transaction.update(producto.referencia, {
+            stock: producto.nuevoStock,
+            actualizado: serverTimestamp()
+          });
+        }
+
+        // Confirmar el pago dentro de la misma transacción.
+        transaction.update(pedidoRef, {
+          estadoPago: "Pagado",
+          actualizado: serverTimestamp(),
+          inventarioDescontado: true,
+          inventarioDescontadoEn: serverTimestamp()
+        });
+
+        return { yaPagado: false };
+      });
+
+      if (resultado.yaPagado) {
+        mostrarNotificacion(
+          "Este pedido ya estaba pagado. No se volvió a descontar inventario."
+        );
+      } else {
+        mostrarNotificacion(
+          "Pago confirmado y existencias descontadas correctamente."
+        );
+      }
     }
 
+    // ======================================
+    // MARCAR PEDIDO COMO ENTREGADO
+    // ======================================
+
     if (botonEntregado) {
-      if (!confirm("¿Confirmas que el pedido ya fue entregado?")) return;
+      if (!confirm("¿Confirmas que el pedido ya fue entregado?")) {
+        return;
+      }
 
       await updateDoc(
         doc(db, "pedidos", botonEntregado.dataset.entregarPedido),
@@ -1784,7 +1917,36 @@ listaAdminPedidos?.addEventListener("click", async evento => {
 
   } catch (error) {
     console.error("Error actualizando pedido:", error);
-    mostrarNotificacion("No se pudo actualizar el pedido.");
+
+    const mensaje = String(error?.message || "");
+
+    if (mensaje.startsWith("STOCK_INSUFICIENTE:")) {
+      mostrarNotificacion(
+        "No se confirmó el pago: existencias insuficientes de " +
+        mensaje.split(":").slice(1).join(":")
+      );
+
+    } else if (mensaje === "PEDIDO_NO_ENCONTRADO") {
+      mostrarNotificacion("No se encontró el pedido.");
+
+    } else if (
+      mensaje === "PEDIDO_SIN_PRODUCTOS" ||
+      mensaje === "PRODUCTO_PEDIDO_INVALIDO"
+    ) {
+      mostrarNotificacion(
+        "El pedido tiene datos inválidos. No se modificó el inventario."
+      );
+
+    } else if (mensaje.startsWith("PRODUCTO_NO_ENCONTRADO:")) {
+      mostrarNotificacion(
+        "Uno de los productos ya no existe. No se modificó el inventario."
+      );
+
+    } else {
+      mostrarNotificacion(
+        "No se pudo actualizar el pedido. Revisa permisos y conexión."
+      );
+    }
   }
 });
 
